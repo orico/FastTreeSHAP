@@ -1,5 +1,47 @@
 # FastTreeSHAP
 
+## About this fork: missing values in scikit-learn trees
+
+This is a fork of [linkedin/FastTreeSHAP](https://github.com/linkedin/FastTreeSHAP) v0.1.6 (BSD 2-Clause, licence and history unchanged). It reports its version as `0.1.6+nanfix`.
+
+**The bug.** For scikit-learn trees and forests trained on, or explaining, data with missing values (NaN), upstream v0.1.6 returns wrong SHAP values: they do not add up to the model's output. It does not raise an error when `check_additivity=False`.
+
+**Two causes, both fixed.**
+
+1. The scikit-learn tree reader sent every missing value to the left child. It now follows the tree's `missing_go_to_left`. Affects all algorithms.
+2. Algorithm `v2` chose a branch by comparing the value with the threshold only, so a NaN followed neither branch. It now uses the same rule as `v0` and `v1`. This also affects models whose trees were read correctly, such as `HistGradientBoosting*`.
+
+**Measured** on random data (600 rows, 6 columns). "Miss" is the largest gap between (SHAP values + expected value) and the model's output.
+
+| Case | Algorithm | Miss before | Miss after |
+|---|---|---|---|
+| random forest, no missing values | v0, v1, v2 | at most 7e-16 | at most 7e-16 |
+| random forest, 30% missing | v0, v1 | 0.72 | 8e-16 |
+| random forest, 30% missing | v2 | 0.97 | 4e-16 |
+| random forest, missing only when explaining | v0, v1 | 0.77 | 7e-16 |
+| random forest, missing only when explaining | v2 | 0.97 | 4e-16 |
+| random forest regressor, 30% missing | v0, v1, v2 | 2.8 to 3.8 | 5e-15 |
+| extra trees, 30% missing | v0, v1, v2 | 0.51 to 0.78 | 6e-16 |
+| 500 trees, depth 40, missing in 2 columns | v0, v1 | 0.87 | 9e-15 |
+
+After the fix the values match `shap` 0.54.1 to within 1e-14 in every case above.
+
+**Behaviour change to know about.** scikit-learn's `GradientBoostingClassifier` and `GradientBoostingRegressor` reject missing values themselves, so they have no correct output to compare with. If you explain NaN rows for them anyway, a NaN now follows `missing_go_to_left` (as `shap` does) instead of always going left.
+
+**Tests:** `tests/explainers/test_tree_missing_values.py`.
+
+```sh
+pytest -o addopts="" tests/explainers/test_tree_missing_values.py
+```
+
+**Not checked:** XGBoost, LightGBM, CatBoost and PySpark models (this change does not touch how they are read), and any platform other than macOS on Apple Silicon with Python 3.12, NumPy 1.26.4 and scikit-learn 1.8.0.
+
+**Install this fork** (builds from source; on macOS install `libomp` first):
+
+```sh
+pip install git+https://github.com/orico/FastTreeSHAP
+```
+
 [![PyPI Version](https://badge.fury.io/py/fasttreeshap.svg)](https://pypi.org/project/fasttreeshap)
 [![Downloads](https://pepy.tech/badge/fasttreeshap)](https://pepy.tech/project/fasttreeshap)
 

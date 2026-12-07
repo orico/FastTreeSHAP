@@ -1226,7 +1226,14 @@ class SingleTree:
         if safe_isinstance(tree, ["sklearn.tree._tree.Tree", "econml.tree._tree.Tree"]):
             self.children_left = tree.children_left.astype(np.int32)
             self.children_right = tree.children_right.astype(np.int32)
-            self.children_default = self.children_left # missing values not supported in sklearn
+            # the child a missing value goes to; trees without this attribute have no missing value support
+            missing_go_to_left = getattr(tree, "missing_go_to_left", None)
+            if missing_go_to_left is None:
+                self.children_default = self.children_left
+            else:
+                self.children_default = np.where(
+                    np.asarray(missing_go_to_left, dtype=bool), self.children_left, self.children_right
+                ).astype(np.int32)
             self.features = tree.feature.astype(np.int32)
             self.thresholds = tree.threshold.astype(np.float64)
             self.values = tree.value.reshape(tree.value.shape[0], tree.value.shape[1] * tree.value.shape[2])
