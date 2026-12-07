@@ -3,7 +3,7 @@
 import warnings
 import sys
 
-__version__ = '0.1.6+nanfix'
+__version__ = '0.1.6+nanfix.2'
 
 # check python version
 if (sys.version_info < (3, 0)):

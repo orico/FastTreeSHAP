@@ -147,9 +147,9 @@ def run_setup(with_binary, with_openmp, test_xgboost, test_lightgbm, test_catboo
         ],
         package_data={'fasttreeshap': ['plots/resources/*', 'cext/tree_shap.h']},
         cmdclass={'build_ext': build_ext},
-        setup_requires=['numpy'],
+        setup_requires=['numpy>=2.0.0'],
         install_requires=['numpy', 'scipy', 'scikit-learn', 'pandas', 'tqdm>4.25.0',
-                          'packaging>20.9', 'slicer==0.0.7', 'numba', 'cloudpickle', 'psutil', 'shap'],
+                          'packaging>20.9', 'slicer>=0.0.7', 'numba', 'cloudpickle', 'psutil', 'shap>=0.46'],
         extras_require=extras_require,
         ext_modules=ext_modules,
         classifiers=[
