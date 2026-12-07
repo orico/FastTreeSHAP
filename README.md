@@ -2,7 +2,7 @@
 
 ## About this fork: missing values in scikit-learn trees
 
-This is a fork of [linkedin/FastTreeSHAP](https://github.com/linkedin/FastTreeSHAP) v0.1.6 (BSD 2-Clause, licence and history unchanged). It reports its version as `0.1.6+nanfix`.
+This is a fork of [linkedin/FastTreeSHAP](https://github.com/linkedin/FastTreeSHAP) v0.1.6 (BSD 2-Clause, licence and history unchanged). It reports its version as `0.1.6+nanfix.2`.
 
 **The bug.** For scikit-learn trees and forests trained on, or explaining, data with missing values (NaN), upstream v0.1.6 returns wrong SHAP values: they do not add up to the model's output. It does not raise an error when `check_additivity=False`.
 
@@ -28,13 +28,17 @@ After the fix the values match `shap` 0.54.1 to within 1e-14 in every case above
 
 **Behaviour change to know about.** scikit-learn's `GradientBoostingClassifier` and `GradientBoostingRegressor` reject missing values themselves, so they have no correct output to compare with. If you explain NaN rows for them anyway, a NaN now follows `missing_go_to_left` (as `shap` does) instead of always going left.
 
+**NumPy 2.** The fork also builds and runs under NumPy 2. These changes are by Idan Morad (GitHub user idanmorad-lusha), taken from [the open upstream pull request 38](https://github.com/linkedin/FastTreeSHAP/pull/38): the extension is built against NumPy 2, the removed `np.obj2sctype`, `np.str` and `np.object` are replaced, and the `slicer` pin is relaxed. The rest of that pull request (LightGBM categorical splits, XGBoost 2, new CI) is **not** included here.
+
+Checked: all new tests pass under NumPy 2.5.5 with `shap` 0.54.1, and a build made with NumPy 2 also loads and gives the same results under NumPy 1.26.4.
+
 **Tests:** `tests/explainers/test_tree_missing_values.py`.
 
 ```sh
 pytest -o addopts="" tests/explainers/test_tree_missing_values.py
 ```
 
-**Not checked:** XGBoost, LightGBM, CatBoost and PySpark models (this change does not touch how they are read), and any platform other than macOS on Apple Silicon with Python 3.12, NumPy 1.26.4 and scikit-learn 1.8.0.
+**Not checked:** XGBoost, LightGBM, CatBoost and PySpark models (this change does not touch how they are read), and any platform other than macOS on Apple Silicon with Python 3.12 and scikit-learn 1.8.0.
 
 **Install this fork** (builds from source; on macOS install `libomp` first):
 

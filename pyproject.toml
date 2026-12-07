@@ -1,3 +1,4 @@
 [build-system]
-requires = ["setuptools", "wheel", "oldest-supported-numpy"]
+# built against NumPy 2, the extension also loads under NumPy 1
+requires = ["setuptools", "wheel", "numpy>=2.0.0"]
 build-backend = "setuptools.build_meta"

@@ -408,7 +408,7 @@ def make_masks(cluster_matrix):
     global count
     count = 0
     M = cluster_matrix.shape[0] + 1
-    mask_matrix_inds = np.zeros(2 * M - 1, dtype=np.object)
+    mask_matrix_inds = np.zeros(2 * M - 1, dtype=object)
     rec_fill_masks(mask_matrix_inds, cluster_matrix, M)
 
     # convert the array of index lists into CSR format
