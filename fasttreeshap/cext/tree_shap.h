@@ -405,6 +405,13 @@ inline tfloat unwound_path_sum(const PathElement *unique_path, unsigned unique_d
     return total * (unique_depth + 1);
 }
 
+// the child that a sample with value x_value follows (the "hot" child)
+inline int hot_child(const tfloat x_value, const bool is_missing, const tfloat threshold,
+                     const int left_child, const int right_child, const int default_child) {
+    if (is_missing) return default_child;
+    return x_value <= threshold ? left_child : right_child;
+}
+
 // recursive computation of SHAP values for a decision tree
 inline void tree_shap_recursive(const unsigned num_outputs, const int *children_left,
                                 const int *children_right,
@@ -447,14 +454,9 @@ inline void tree_shap_recursive(const unsigned num_outputs, const int *children_
     // internal node
     } else {
         // find which branch is "hot" (meaning x would follow it)
-        unsigned hot_index = 0;
-        if (x_missing[split_index]) {
-            hot_index = children_default[node_index];
-        } else if (x[split_index] <= thresholds[node_index]) {
-            hot_index = children_left[node_index];
-        } else {
-            hot_index = children_right[node_index];
-        }
+        const unsigned hot_index = hot_child(x[split_index], x_missing[split_index], thresholds[node_index],
+                                             children_left[node_index], children_right[node_index],
+                                             children_default[node_index]);
         const unsigned cold_index = (static_cast<int>(hot_index) == children_left[node_index] ?
                                         children_right[node_index] : children_left[node_index]);
         const tfloat w = node_sample_weight[node_index];
@@ -707,14 +709,9 @@ inline void tree_shap_recursive_v1(const unsigned num_outputs, const int *childr
     // internal node
     } else {
         // find which branch is "hot" (meaning x would follow it)
-        unsigned hot_index = 0;
-        if (x_missing[split_index]) {
-            hot_index = children_default[node_index];
-        } else if (x[split_index] <= thresholds[node_index]) {
-            hot_index = children_left[node_index];
-        } else {
-            hot_index = children_right[node_index];
-        }
+        const unsigned hot_index = hot_child(x[split_index], x_missing[split_index], thresholds[node_index],
+                                             children_left[node_index], children_right[node_index],
+                                             children_default[node_index]);
         const unsigned cold_index = (static_cast<int>(hot_index) == children_left[node_index] ?
                                         children_right[node_index] : children_left[node_index]);
         const tfloat w = node_sample_weight[node_index];
@@ -1047,18 +1044,22 @@ inline void tree_shap_recursive_v2(const unsigned num_outputs, const int *childr
             }
         }
 
+        const unsigned hot_index = hot_child(x[split_index], x_missing[split_index], thresholds[node_index],
+                                             left_index, right_index, children_default[node_index]);
+
+        // v2 visits the children left then right (the order combination_sum was built in), not hot then cold
         tree_shap_recursive_v2(
             num_outputs, children_left, children_right, children_default, features, thresholds, values,
             node_sample_weight, max_depth, combination_sum, duplicated_node, x, x_missing, phi,
             left_index, unique_depth + 1, unique_path, pweights_residual, left_zero_fraction * incoming_zero_fraction,
-            incoming_one_fraction * int(x[split_index] <= thresholds[node_index]), split_index, leaf_count
+            incoming_one_fraction * int(hot_index == left_index), split_index, leaf_count
         );
 
         tree_shap_recursive_v2(
             num_outputs, children_left, children_right, children_default, features, thresholds, values,
             node_sample_weight, max_depth, combination_sum, duplicated_node, x, x_missing, phi,
             right_index, unique_depth + 1, unique_path, pweights_residual, right_zero_fraction * incoming_zero_fraction,
-            incoming_one_fraction * int(x[split_index] > thresholds[node_index]), split_index, leaf_count
+            incoming_one_fraction * int(hot_index == right_index), split_index, leaf_count
         );
     }
 }
